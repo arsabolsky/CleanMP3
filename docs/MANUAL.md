@@ -102,7 +102,7 @@ uv run clean-mp3 clean "/path/to/music" \
   --output-dir ./clean-mp3-output
 ```
 
-This command does not pause for cue review. It applies the built-in explicit-word list and retains the cue JSON so you can inspect or adjust it afterward. Use `--terms-file` to add terms, `--mode mix` to mute the full mix, or use the separate `analyze` and `render` commands when you want to review cues before rendering.
+This command prints per-track progress during analysis and rendering. It does not pause for cue review. It applies the built-in explicit-word list and retains the cue JSON so you can inspect or adjust it afterward. Use `--terms-file` to add terms, `--mode mix` to mute the full mix, or use the separate `analyze` and `render` commands when you want to review cues before rendering.
 
 ## Options
 

@@ -148,7 +148,8 @@ def render_many(
         )
     destination_paths = _plan_output_paths(sources, output_dir)
 
-    for source in sources:
+    for index, source in enumerate(sources, start=1):
+        print(f"[{index}/{len(sources)}] Rendering: {source}", flush=True)
         try:
             if not source.is_file():
                 raise FileNotFoundError(

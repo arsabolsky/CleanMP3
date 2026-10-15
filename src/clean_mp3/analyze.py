@@ -45,7 +45,8 @@ def analyze_many(
     transcriber: WordTranscriber | None = None,
 ) -> BatchResult:
     result = BatchResult()
-    for source in sources:
+    for index, source in enumerate(sources, start=1):
+        print(f"[{index}/{len(sources)}] Analyzing: {source}", flush=True)
         try:
             result.successes.append(
                 analyze_file(source, cues_dir, terms, model_name, transcriber)

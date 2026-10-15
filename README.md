@@ -19,7 +19,7 @@ uv run clean-mp3 --help
 
 See [the CLI manual](docs/MANUAL.md) for installation, recursive batch processing, cue review, and rendering instructions.
 
-For a one-command analyze-and-render pass, run `clean-mp3 clean`. It saves cue files and renders immediately using the built-in explicit-word list; it does not pause for review.
+For a one-command analyze-and-render pass, run `clean-mp3 clean`. It prints per-track progress during analysis and rendering, and renders immediately using the built-in explicit-word list; it does not pause for review.
 
 ```sh
 uv run clean-mp3 clean "/path/to/music" \
