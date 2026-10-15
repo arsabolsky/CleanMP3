@@ -91,9 +91,22 @@ uv run clean-mp3 render "/path/to/music" \
 
 For one source file, `--cues /path/to/cues.json` can be used instead of `--cues-dir`. Outputs are named `<track>.clean.mp3`; same-named inputs get a short path hash added. Files with no selected cues are copied unchanged. Each command continues after per-file errors and returns a nonzero exit code if any file failed.
 
+## One-command automatic cleaning
+
+Use `clean` to analyze each input, save cue JSON files, and immediately render tracks whose analysis succeeded:
+
+```sh
+uv run clean-mp3 clean "/path/to/music" \
+  --recursive \
+  --cues-dir ./clean-mp3-cues \
+  --output-dir ./clean-mp3-output
+```
+
+This command does not pause for cue review. It applies the built-in explicit-word list and retains the cue JSON so you can inspect or adjust it afterward. Use `--terms-file` to add terms, `--mode mix` to mute the full mix, or use the separate `analyze` and `render` commands when you want to review cues before rendering.
+
 ## Options
 
-Run `uv run clean-mp3 analyze --help` or `uv run clean-mp3 render --help` for the options accepted by each command.
+Run `uv run clean-mp3 analyze --help`, `uv run clean-mp3 render --help`, or `uv run clean-mp3 clean --help` for command options.
 
 ### `analyze`
 
@@ -108,6 +121,15 @@ Run `uv run clean-mp3 analyze --help` or `uv run clean-mp3 render --help` for th
 - `--cues-dir DIR`: use cue files previously created by `analyze`.
 - `--cues FILE`: use one cue JSON file for one input MP3.
 - `--output-dir DIR`: required output directory for clean MP3 files.
+- `--mode vocals|mix`: mute the vocal stem (`vocals`, default) or the full mix (`mix`).
+
+### `clean`
+
+- `--recursive`: discover MP3 files inside input directories and subdirectories.
+- `--cues-dir DIR`: required directory for generated cue JSON files.
+- `--output-dir DIR`: required directory for clean MP3 files.
+- `--terms-file FILE`: add explicit terms to the built-in list.
+- `--model NAME`: local MLX Whisper model name.
 - `--mode vocals|mix`: mute the vocal stem (`vocals`, default) or the full mix (`mix`).
 
 ## Limitations

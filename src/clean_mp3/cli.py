@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 
 from clean_mp3.analyze import analyze_many
+from clean_mp3.cues import cue_path
 from clean_mp3.models import BatchResult
 from clean_mp3.render import render_many
 from clean_mp3.terms import load_terms
@@ -39,6 +40,26 @@ def _add_render_parser(subparsers: argparse._SubParsersAction) -> None:
     )
 
 
+def _add_clean_parser(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser(
+        "clean", help="analyze tracks and immediately render clean MP3s"
+    )
+    parser.add_argument("sources", type=Path, nargs="+", help="one or more input MP3 files")
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="recursively find MP3 files inside any source directories",
+    )
+    parser.add_argument("--cues-dir", type=Path, required=True, help="directory for cue JSON files")
+    parser.add_argument("--output-dir", type=Path, required=True, help="directory for clean MP3 files")
+    parser.add_argument("--terms-file", type=Path, help="optional file of extra explicit terms")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="local MLX Whisper model name")
+    parser.add_argument(
+        "--mode", choices=("vocals", "mix"), default="vocals",
+        help="mute only vocals (default) or mute the full mix",
+    )
+
+
 def _expand_sources(sources: list[Path], recursive: bool) -> list[Path]:
     if not recursive:
         return sources
@@ -70,6 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     _add_analyze_parser(subparsers)
     _add_render_parser(subparsers)
+    _add_clean_parser(subparsers)
     return parser
 
 
@@ -109,6 +131,22 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         parser.error(f"could not read terms file: {exc}")
 
-    result = analyze_many(sources, args.cues_dir, terms, args.model)
-    _print_result(result)
-    return result.exit_code
+    analysis_result = analyze_many(sources, args.cues_dir, terms, args.model)
+    _print_result(analysis_result)
+    if args.command == "analyze":
+        return analysis_result.exit_code
+
+    succeeded_cues = {path.resolve() for path in analysis_result.successes}
+    render_sources = [
+        source
+        for source in sources
+        if cue_path(source, args.cues_dir).resolve() in succeeded_cues
+    ]
+    render_result = render_many(
+        render_sources,
+        args.cues_dir,
+        args.output_dir,
+        mode=args.mode,
+    )
+    _print_render_result(render_result)
+    return int(bool(analysis_result.failures or render_result.failures))

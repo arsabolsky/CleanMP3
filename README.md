@@ -19,6 +19,15 @@ uv run clean-mp3 --help
 
 See [the CLI manual](docs/MANUAL.md) for installation, recursive batch processing, cue review, and rendering instructions.
 
+For a one-command analyze-and-render pass, run `clean-mp3 clean`. It saves cue files and renders immediately using the built-in explicit-word list; it does not pause for review.
+
+```sh
+uv run clean-mp3 clean "/path/to/music" \
+  --recursive \
+  --cues-dir ./clean-mp3-cues \
+  --output-dir ./clean-mp3-output
+```
+
 The first model run needs an internet connection to download model weights. After weights are cached, transcription and separation run locally. The application does not upload audio. Analysis separates vocals with Demucs MLX's `htdemucs` model before transcribing with `mlx-community/whisper-large-v3-turbo`; rendering also uses the Demucs model. The model packages use their normal Hugging Face caches.
 
 ## Analyze explicit MP3s
