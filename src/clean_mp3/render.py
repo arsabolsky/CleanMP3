@@ -84,7 +84,7 @@ def _render_to_file(
     separator: StemSeparator | None,
 ) -> Path:
     if not source.is_file():
-        raise FileNotFoundError(f"input MP3 does not exist: {source}")
+        raise FileNotFoundError(f"input MP3 is not a file or does not exist: {source}")
     if mode not in ("vocals", "mix"):
         raise ValueError(f"unknown render mode {mode!r}; choose 'vocals' or 'mix'")
     if cue_document.source_path != str(source):
@@ -150,6 +150,10 @@ def render_many(
 
     for source in sources:
         try:
+            if not source.is_file():
+                raise FileNotFoundError(
+                    f"input MP3 is not a file or does not exist: {source}"
+                )
             cue_file = cue_override if cue_override is not None else cue_path(source, cues_dir)
             cue_document = load_cue_document(cue_file, expected_source=source)
             destination = destination_paths[source.expanduser().resolve()]

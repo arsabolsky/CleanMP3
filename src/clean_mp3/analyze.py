@@ -18,7 +18,9 @@ def analyze_file(
 ) -> Path:
     resolved_source = source.resolve()
     if not resolved_source.is_file():
-        raise FileNotFoundError(f"input MP3 does not exist: {resolved_source}")
+        raise FileNotFoundError(
+            f"input MP3 is not a file or does not exist: {resolved_source}"
+        )
 
     run_transcriber = transcriber or transcribe_words
     words, duration = run_transcriber(resolved_source, model_name)

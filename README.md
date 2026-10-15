@@ -17,6 +17,8 @@ uv sync --dev
 uv run clean-mp3 --help
 ```
 
+See [the CLI manual](docs/MANUAL.md) for installation, recursive batch processing, cue review, and rendering instructions.
+
 The first model run needs an internet connection to download model weights. After weights are cached, transcription and separation run locally. The application does not upload audio. Analysis separates vocals with Demucs MLX's `htdemucs` model before transcribing with `mlx-community/whisper-large-v3-turbo`; rendering also uses the Demucs model. The model packages use their normal Hugging Face caches.
 
 ## Analyze explicit MP3s
@@ -30,10 +32,11 @@ uv run clean-mp3 analyze \
   --cues-dir ./clean-mp3-cues
 ```
 
-To analyze every MP3 below the supplied sample folder in zsh:
+To analyze every MP3 below a folder, use `--recursive`:
 
 ```sh
-uv run clean-mp3 analyze "/Users/arsabolsky/Soulseek Downloads/complete"/**/*.mp3 \
+uv run clean-mp3 analyze "/Users/arsabolsky/Soulseek Downloads/complete" \
+  --recursive \
   --cues-dir ./clean-mp3-cues
 ```
 
