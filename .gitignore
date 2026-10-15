@@ -11,4 +11,5 @@ dist/
 build/
 *.cues.json
 clean-mp3-output/
+clean-mp3-cues/
 *.wav
