@@ -34,6 +34,15 @@ def test_low_or_missing_confidence_marks_selected_word_for_review():
     assert all(cue.needs_review for cue in cues)
 
 
+def test_timestamp_repair_marks_word_for_review():
+    cues = select_explicit_words(
+        [RecognizedWord("shit", 0.2, 0.28, 0.9, needs_review=True)], {"shit"}
+    )
+
+    assert cues[0].selected is True
+    assert cues[0].needs_review is True
+
+
 def test_custom_term_file_extends_builtin_terms(tmp_path: Path):
     term_file = tmp_path / "custom.txt"
     term_file.write_text("# user terms\nheck\n", encoding="utf-8")

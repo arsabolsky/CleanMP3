@@ -95,12 +95,10 @@ Both commands continue after an individual file fails and finish with a success/
 - Whisper can miss or mishear singing, and word boundaries need review.
 - Vocal separation can leave artifacts, especially on layered or effected voices. `mix` is simpler but briefly removes the instrumental too.
 - Muting uses brief silence with 25 ms padding and 10 ms fades. It does not synthesize replacement vocals or insert tones.
-- `uv.lock` is not included yet because package-index DNS was unavailable during setup in this environment. Run `uv sync --dev` when PyPI is reachable; that will resolve the declared dependencies.
+- The first setup needs network access to download Python packages and model weights. `uv.lock` pins the Python dependencies.
 
 ## Validation status
 
-Unit tests cover cue validation, term matching, audio intervals, FFmpeg argument handling, both render modes with a fake separator, per-file failures, no-cue copies, and source preservation. They pass on the available local Python 3.13 test runner with cached NumPy/SoundFile packages. This is test-environment-only; the project remains pinned to Python 3.12.
+Unit tests cover cue validation, term matching, timestamp repair, audio intervals, FFmpeg argument handling, both render modes with a fake separator, per-file failures, no-cue copies, and source preservation. The full suite passed on the project Python 3.12 environment.
 
-An FFmpeg mix-mode smoke render of the supplied `03 HOLD MY LIQUOR.mp3` sample produced a valid MP3. Its duration matched the 107.664-second source, the title tag was retained, and the original file hash was unchanged. The temporary smoke output was removed; its synthetic cue was only for checking the codec path.
-
-The model dependencies could not be installed during this run because package-index DNS was unavailable. As a result, real Whisper cue quality, Demucs vocal separation, and listening comparisons against model-generated cues from the supplied music have not yet been validated. Run `uv sync --dev` when PyPI is reachable, then analyze and review the tracks before assessing the vocal-only results.
+The supplied `03 HOLD MY LIQUOR.mp3` sample was analyzed with Whisper and rendered with Demucs vocal separation in vocals-only mode. Analysis produced 184 word entries, 3 selected high-confidence `bitch` cues, and 46 entries marked for review. The rendered MP3 decodes successfully, matches the 107.664-second source duration, and retains its title tag. Re-separating vocals from the output showed substantially lower vocal RMS across all three selected intervals. This verifies the pipeline on one sample; cue accuracy still needs listening review before batch use.

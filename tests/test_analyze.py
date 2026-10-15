@@ -79,7 +79,8 @@ def test_transcriber_requests_english_word_timestamps_and_maps_confidence(
                     "start": 0.1,
                     "end": 0.5,
                     "words": [
-                        {"word": " hello", "start": 0.1, "end": 0.5, "probability": 0.87}
+                        {"word": " hello", "start": 0.1, "end": 0.5, "probability": 0.87},
+                        {"word": "niggas,", "start": 0.5, "end": 0.5, "probability": 0.32},
                     ],
                 }
             ]
@@ -94,6 +95,9 @@ def test_transcriber_requests_english_word_timestamps_and_maps_confidence(
     assert calls["path_or_hf_repo"] == "test-model"
     assert calls["language"] == "en"
     assert calls["word_timestamps"] is True
-    assert result == [RecognizedWord("hello", 0.1, 0.5, 0.87)]
+    assert result == [
+        RecognizedWord("hello", 0.1, 0.5, 0.87),
+        RecognizedWord("niggas,", 0.42, 0.5, 0.32, needs_review=True),
+    ]
     assert duration == 0.5
 

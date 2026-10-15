@@ -44,7 +44,7 @@ def select_explicit_words(
                 end=word.end,
                 confidence=confidence,
                 selected=normalize_token(word.text) in normalized_terms,
-                needs_review=confidence is None or confidence < 0.5,
+                needs_review=word.needs_review or confidence is None or confidence < 0.5,
             )
         )
     return cues

@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 from clean_mp3.models import RecognizedWord
@@ -44,4 +45,36 @@ def transcribe_words(
     except (ImportError, OSError, RuntimeError, ValueError):
         duration = max((float(segment.get("end", 0.0)) for segment in segments), default=0.0)
 
-    return words, duration
+    normalized_words: list[RecognizedWord] = []
+    for word in words:
+        start = word.start if math.isfinite(word.start) else 0.0
+        end = word.end if math.isfinite(word.end) else start
+        start = min(max(start, 0.0), duration)
+        end = min(max(end, 0.0), duration)
+        adjusted = start != word.start or end != word.end
+        if end <= start:
+            if duration <= 0:
+                continue
+            adjusted = True
+            span = min(0.08, duration)
+            center = min(max(start, 0.0), duration)
+            start = max(0.0, min(center - span / 2, duration - span))
+            end = start + span
+
+        confidence = word.confidence
+        if confidence is not None and (
+            not math.isfinite(confidence) or not 0 <= confidence <= 1
+        ):
+            confidence = None
+            adjusted = True
+        normalized_words.append(
+            RecognizedWord(
+                word.text,
+                start,
+                end,
+                confidence,
+                needs_review=word.needs_review or adjusted,
+            )
+        )
+
+    return normalized_words, duration

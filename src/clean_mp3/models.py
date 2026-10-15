@@ -8,6 +8,7 @@ class RecognizedWord:
     start: float
     end: float
     confidence: float | None
+    needs_review: bool = False
 
 
 @dataclass(frozen=True)
