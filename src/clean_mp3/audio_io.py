@@ -82,7 +82,9 @@ def encode_mp3(
         f"read metadata from {source}",
     )
 
-    with tempfile.TemporaryDirectory(prefix="clean-mp3-encode-") as temp_dir:
+    with tempfile.TemporaryDirectory(
+        prefix=".clean-mp3-encode-", dir=destination.parent
+    ) as temp_dir:
         temp_dir_path = Path(temp_dir)
         wav_path = temp_dir_path / "edited.wav"
         temp_mp3 = temp_dir_path / "encoded.mp3"

@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 import pytest
 
@@ -71,3 +72,16 @@ def test_rejects_cue_document_for_different_resolved_source(tmp_path: Path):
 
     with pytest.raises(ValueError, match="source"):
         load_cue_document(cues_file, expected_source=other)
+
+
+@pytest.mark.parametrize("field", ["selected", "needs_review"])
+def test_rejects_non_boolean_cue_flags(tmp_path: Path, field: str):
+    source = tmp_path / "track.mp3"
+    cues_file = cue_path(source, tmp_path / "cues")
+    save_cue_document(document_for(source), cues_file)
+    payload = json.loads(cues_file.read_text(encoding="utf-8"))
+    payload["words"][0][field] = "false"
+    cues_file.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=f"{field}.*boolean"):
+        load_cue_document(cues_file)

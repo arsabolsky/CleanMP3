@@ -6,7 +6,7 @@ from typing import Callable, Literal
 import numpy as np
 
 from clean_mp3.audio_io import decode_mp3, encode_mp3
-from clean_mp3.cues import cue_path, load_cue_document
+from clean_mp3.cues import cue_path, load_cue_document, validate_cue_document
 from clean_mp3.edit import merge_intervals, silence_intervals
 from clean_mp3.models import BatchResult, CueDocument
 from clean_mp3.separator import separate_stems
@@ -22,6 +22,45 @@ def _source_digest(source: Path) -> str:
 def _output_path(source: Path, output_dir: Path, disambiguate: bool = False) -> Path:
     suffix = f"-{_source_digest(source)[:8]}" if disambiguate else ""
     return output_dir / f"{source.stem}{suffix}.clean.mp3"
+
+
+def _plan_output_paths(sources: list[Path], output_dir: Path) -> dict[Path, Path]:
+    resolved_sources = [source.expanduser().resolve() for source in sources]
+    protected = {str(source).casefold() for source in resolved_sources}
+    counts: dict[str, int] = {}
+    for source in resolved_sources:
+        counts[source.stem.casefold()] = counts.get(source.stem.casefold(), 0) + 1
+
+    destinations: dict[Path, Path] = {}
+    claimed: dict[str, Path] = {}
+    for source in resolved_sources:
+        if source in destinations:
+            continue
+        disambiguate = counts[source.stem.casefold()] > 1
+        destination = _output_path(source, output_dir, disambiguate)
+        key = str(destination.resolve()).casefold()
+        if key in protected or (key in claimed and claimed[key] != source):
+            path_hash = _source_digest(source)
+            destination = output_dir / f"{source.stem}-{path_hash}.clean.mp3"
+            key = str(destination.resolve()).casefold()
+            suffix = 1
+            while key in protected or (key in claimed and claimed[key] != source):
+                destination = output_dir / f"{source.stem}-{path_hash}-{suffix}.clean.mp3"
+                key = str(destination.resolve()).casefold()
+                suffix += 1
+        destinations[source] = destination
+        claimed[key] = source
+    return destinations
+
+
+def _validate_selected_cues(cues, duration: float) -> None:
+    tolerance = 0.1  # MP3 padding and decoder delay can differ by a few milliseconds.
+    for cue in cues:
+        if cue.start >= duration or cue.end > duration + tolerance:
+            raise ValueError(
+                f"selected cue interval {cue.start:g}..{cue.end:g} is outside decoded "
+                f"audio duration {duration:g}s"
+            )
 
 
 def render_file(
@@ -54,6 +93,9 @@ def _render_to_file(
         )
     if cue_document.source_sha256 != _source_digest(source):
         raise ValueError("cue source hash does not match input source path")
+    validate_cue_document(cue_document)
+    if destination.parent.resolve() == source.parent.resolve():
+        raise ValueError("output directory must be separate from the source directory")
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.resolve() == source:
         raise ValueError("output path must not overwrite source audio")
@@ -65,8 +107,12 @@ def _render_to_file(
         return destination
     if mode == "mix":
         samples, sample_rate = decode_mp3(source)
+        if sample_rate <= 0:
+            raise ValueError("audio decoder returned an invalid sample rate")
+        duration = len(samples) / sample_rate
+        _validate_selected_cues(selected, duration)
         edited = silence_intervals(
-            samples, sample_rate, merge_intervals(selected, len(samples) / sample_rate)
+            samples, sample_rate, merge_intervals(selected, duration)
         )
     else:
         run_separator = separator or separate_stems
@@ -79,7 +125,9 @@ def _render_to_file(
             )
         if sample_rate <= 0:
             raise ValueError("separator returned an invalid sample rate")
-        intervals = merge_intervals(selected, len(vocals) / sample_rate)
+        duration = len(vocals) / sample_rate
+        _validate_selected_cues(selected, duration)
+        intervals = merge_intervals(selected, duration)
         edited = silence_intervals(vocals, sample_rate, intervals) + accompaniment
     encode_mp3(edited, sample_rate, source, destination)
     return destination
@@ -98,16 +146,13 @@ def render_many(
         return BatchResult(
             failures=[(source, "--cues can only be used with exactly one input MP3") for source in sources]
         )
-    collision_names: dict[str, int] = {}
-    for source in sources:
-        collision_names[source.stem.casefold()] = collision_names.get(source.stem.casefold(), 0) + 1
+    destination_paths = _plan_output_paths(sources, output_dir)
 
     for source in sources:
         try:
             cue_file = cue_override if cue_override is not None else cue_path(source, cues_dir)
             cue_document = load_cue_document(cue_file, expected_source=source)
-            disambiguate = collision_names.get(source.stem.casefold(), 0) > 1
-            destination = _output_path(source.resolve(), output_dir, disambiguate)
+            destination = destination_paths[source.expanduser().resolve()]
             result.successes.append(
                 _render_to_file(source.resolve(), cue_document, destination, mode, separator)
             )

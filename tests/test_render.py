@@ -125,6 +125,50 @@ def test_render_cue_override_rejects_multiple_inputs(tmp_path):
     assert len(result.failures) == 2
 
 
+def test_render_rejects_output_directory_containing_input_files(tmp_path):
+    source = tmp_path / "song.mp3"
+    colliding_source = tmp_path / "song.clean.mp3"
+    source.write_bytes(b"source")
+    colliding_source.write_bytes(b"must-survive")
+    cues_dir = tmp_path / "cues"
+    save_cue_document(document(source, selected=False), cue_path(source, cues_dir))
+    save_cue_document(
+        document(colliding_source, selected=False), cue_path(colliding_source, cues_dir)
+    )
+
+    result = render_many([source, colliding_source], cues_dir, tmp_path)
+
+    assert result.exit_code == 1
+    assert colliding_source.read_bytes() == b"must-survive"
+    assert source.read_bytes() == b"source"
+    assert not result.successes
+    assert len(result.failures) == 2
+    assert all("separate from the source directory" in message for _, message in result.failures)
+
+
+def test_render_rejects_selected_cue_beyond_decoded_track_duration(tmp_path, monkeypatch):
+    source = tmp_path / "song.mp3"
+    source.write_bytes(b"source")
+    long_document = CueDocument(
+        str(source.resolve()),
+        hashlib.sha256(str(source.resolve()).encode()).hexdigest(),
+        2.0,
+        "test",
+        [WordCue("late", 1.5, 1.8, 0.9, True, False)],
+    )
+    monkeypatch.setattr(
+        "clean_mp3.render.decode_mp3",
+        lambda _source: (np.ones((100, 1), dtype=np.float32), 100),
+    )
+    monkeypatch.setattr(
+        "clean_mp3.render.encode_mp3",
+        lambda *_args: pytest.fail("invalid cue must not be rendered"),
+    )
+
+    with pytest.raises(ValueError, match="outside decoded audio duration"):
+        render_file(source, long_document, tmp_path / "out", mode="mix")
+
+
 def test_separator_uses_local_demucs_api_and_returns_frames_by_channels(monkeypatch, tmp_path):
     module = ModuleType("demucs_mlx")
 

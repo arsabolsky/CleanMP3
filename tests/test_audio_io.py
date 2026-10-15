@@ -53,6 +53,7 @@ def test_encode_maps_source_metadata_and_commits_output_atomically(tmp_path: Pat
     assert "-map_metadata" in ffmpeg
     assert str(source) in ffmpeg
     assert ffmpeg[-1] != str(destination)  # temporary output is renamed after success
+    assert Path(ffmpeg[-1]).parent.parent == destination.parent
 
 
 def test_missing_ffmpeg_has_actionable_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

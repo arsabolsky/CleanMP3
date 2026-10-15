@@ -19,7 +19,7 @@ def cue_path(source: Path, cues_dir: Path) -> Path:
     return cues_dir / f"{_path_digest(source)}.json"
 
 
-def _validate_document(document: CueDocument) -> None:
+def validate_cue_document(document: CueDocument) -> None:
     if not document.source_path:
         raise ValueError("cue document source path is empty")
     if not _SHA256_RE.fullmatch(document.source_sha256):
@@ -28,6 +28,8 @@ def _validate_document(document: CueDocument) -> None:
         raise ValueError("cue document duration must be finite and non-negative")
 
     for cue in document.words:
+        if type(cue.selected) is not bool or type(cue.needs_review) is not bool:
+            raise ValueError("cue selected and needs_review fields must be booleans")
         if not math.isfinite(cue.start) or not math.isfinite(cue.end):
             raise ValueError("cue interval timestamps must be finite")
         if cue.start < 0 or cue.end <= cue.start or cue.end > document.duration:
@@ -42,7 +44,7 @@ def _validate_document(document: CueDocument) -> None:
 
 
 def _document_to_json(document: CueDocument) -> dict[str, Any]:
-    _validate_document(document)
+    validate_cue_document(document)
     return {
         "schema_version": SCHEMA_VERSION,
         "source_path": document.source_path,
@@ -78,6 +80,12 @@ def _parse_document(payload: Any) -> CueDocument:
     if not isinstance(words, list):
         raise ValueError("cue document words must be a JSON array")
 
+    def parse_bool(word: Any, field: str) -> bool:
+        value = word[field]
+        if type(value) is not bool:
+            raise ValueError(f"cue {field} field must be a boolean")
+        return value
+
     try:
         document = CueDocument(
             source_path=str(payload["source_path"]),
@@ -92,8 +100,8 @@ def _parse_document(payload: Any) -> CueDocument:
                     confidence=(
                         None if word.get("confidence") is None else float(word["confidence"])
                     ),
-                    selected=bool(word["selected"]),
-                    needs_review=bool(word["needs_review"]),
+                    selected=parse_bool(word, "selected"),
+                    needs_review=parse_bool(word, "needs_review"),
                 )
                 for word in words
             ],
@@ -101,7 +109,7 @@ def _parse_document(payload: Any) -> CueDocument:
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError(f"invalid cue document: {exc}") from exc
 
-    _validate_document(document)
+    validate_cue_document(document)
     return document
 
 
