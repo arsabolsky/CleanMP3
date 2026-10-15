@@ -1,7 +1,11 @@
 import math
+import tempfile
 from pathlib import Path
 
+import soundfile
+
 from clean_mp3.models import RecognizedWord
+from clean_mp3.separator import separate_stems
 
 DEFAULT_MODEL = "mlx-community/whisper-large-v3-turbo"
 
@@ -16,12 +20,19 @@ def transcribe_words(
             "MLX Whisper is not installed. Run `uv sync` in the clean-mp3 project."
         ) from exc
 
-    result = mlx_whisper.transcribe(
-        str(source),
-        path_or_hf_repo=model_name,
-        language="en",
-        word_timestamps=True,
-    )
+    vocals, _, sample_rate = separate_stems(source)
+    if sample_rate <= 0:
+        raise RuntimeError("vocal separator returned an invalid sample rate")
+    with tempfile.TemporaryDirectory(prefix="clean-mp3-vocals-") as temp_dir:
+        vocal_path = Path(temp_dir) / "vocals.wav"
+        soundfile.write(vocal_path, vocals, sample_rate)
+        result = mlx_whisper.transcribe(
+            str(vocal_path),
+            path_or_hf_repo=model_name,
+            language="en",
+            word_timestamps=True,
+            condition_on_previous_text=False,
+        )
     segments = result.get("segments", [])
     words: list[RecognizedWord] = []
     for segment in segments:
@@ -39,8 +50,6 @@ def transcribe_words(
             )
 
     try:
-        import soundfile
-
         duration = float(soundfile.info(str(source)).duration)
     except (ImportError, OSError, RuntimeError, ValueError):
         duration = max((float(segment.get("end", 0.0)) for segment in segments), default=0.0)

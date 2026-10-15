@@ -17,7 +17,7 @@ uv sync --dev
 uv run clean-mp3 --help
 ```
 
-The first model run needs an internet connection to download model weights. After weights are cached, transcription and separation run locally. The application does not upload audio. The first transcription uses `mlx-community/whisper-large-v3-turbo`; the first vocal render downloads Demucs MLX's `htdemucs` weights. The model packages use their normal Hugging Face caches.
+The first model run needs an internet connection to download model weights. After weights are cached, transcription and separation run locally. The application does not upload audio. Analysis separates vocals with Demucs MLX's `htdemucs` model before transcribing with `mlx-community/whisper-large-v3-turbo`; rendering also uses the Demucs model. The model packages use their normal Hugging Face caches.
 
 ## Analyze explicit MP3s
 
@@ -101,4 +101,4 @@ Both commands continue after an individual file fails and finish with a success/
 
 Unit tests cover cue validation, term matching, timestamp repair, audio intervals, FFmpeg argument handling, both render modes with a fake separator, per-file failures, no-cue copies, and source preservation. The full suite passed on the project Python 3.12 environment.
 
-The supplied `03 HOLD MY LIQUOR.mp3` sample was analyzed with Whisper and rendered with Demucs vocal separation in vocals-only mode. Analysis produced 184 word entries, 3 selected high-confidence `bitch` cues, and 46 entries marked for review. The rendered MP3 decodes successfully, matches the 107.664-second source duration, and retains its title tag. Re-separating vocals from the output showed substantially lower vocal RMS across all three selected intervals. This verifies the pipeline on one sample; cue accuracy still needs listening review before batch use.
+The supplied `03 HOLD MY LIQUOR.mp3` sample exposed a miss in direct-mix analysis: Whisper returned incorrect chorus words and unusable timestamps. Analysis now runs Whisper on the separated vocal stem with previous-text conditioning disabled. The corrected pass produced 205 word entries, selected 11 explicit-word cues, and marked 13 entries for review. The vocals-only rendered MP3 decodes successfully, matches the 107.664-second source duration, and retains its title tag. The cue output still warrants listening review, especially entries marked `needs_review`.

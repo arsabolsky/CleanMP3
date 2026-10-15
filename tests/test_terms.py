@@ -52,3 +52,16 @@ def test_custom_term_file_extends_builtin_terms(tmp_path: Path):
     assert "heck" in terms
     assert "shit" in terms
 
+
+def test_builtin_terms_cover_plural_and_song_explicit_words():
+    words = [
+        RecognizedWord("bitches", 0.0, 0.3, 0.99),
+        RecognizedWord("niggas,", 0.4, 0.7, 0.95),
+        RecognizedWord("pussy", 0.8, 1.1, 0.95),
+        RecognizedWord("fucking,", 1.2, 1.5, 0.95),
+    ]
+
+    cues = select_explicit_words(words, load_terms())
+
+    assert [cue.selected for cue in cues] == [True, True, True, True]
+

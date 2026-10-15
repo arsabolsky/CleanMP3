@@ -1,6 +1,7 @@
 from pathlib import Path
 from types import ModuleType
 
+import numpy as np
 import pytest
 
 from clean_mp3.analyze import analyze_file, analyze_many
@@ -68,10 +69,17 @@ def test_transcriber_requests_english_word_timestamps_and_maps_confidence(
     source = tmp_path / "song.mp3"
     source.write_bytes(b"sample")
     calls: dict[str, object] = {}
+    separation_calls: list[Path] = []
     mlx_whisper = ModuleType("mlx_whisper")
 
+    def separate(path: Path):
+        separation_calls.append(path)
+        vocals = np.zeros((22_050, 2), dtype=np.float32)
+        return vocals, vocals.copy(), 22_050
+
     def transcribe(path: str, **kwargs: object) -> dict[str, object]:
-        calls["path"] = path
+        calls["path"] = Path(path)
+        calls["audio_exists"] = Path(path).is_file()
         calls.update(kwargs)
         return {
             "segments": [
@@ -88,13 +96,17 @@ def test_transcriber_requests_english_word_timestamps_and_maps_confidence(
 
     mlx_whisper.transcribe = transcribe  # type: ignore[attr-defined]
     monkeypatch.setitem(__import__("sys").modules, "mlx_whisper", mlx_whisper)
+    monkeypatch.setattr("clean_mp3.transcriber.separate_stems", separate)
 
     result, duration = transcribe_words(source, "test-model")
 
-    assert calls["path"] == str(source)
+    assert calls["path"].suffix == ".wav"
+    assert calls["audio_exists"] is True
+    assert separation_calls == [source]
     assert calls["path_or_hf_repo"] == "test-model"
     assert calls["language"] == "en"
     assert calls["word_timestamps"] is True
+    assert calls["condition_on_previous_text"] is False
     assert result == [
         RecognizedWord("hello", 0.1, 0.5, 0.87),
         RecognizedWord("niggas,", 0.42, 0.5, 0.32, needs_review=True),
