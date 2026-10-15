@@ -5,5 +5,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.cache/
+*.egg-info/
+dist/
+build/
+*.cues.json
 clean-mp3-output/
 *.wav

@@ -1,0 +1,8 @@
+# Common English profanity. Users can extend this list with --terms-file.
+ass
+bastard
+bitch
+damn
+fuck
+hell
+shit
